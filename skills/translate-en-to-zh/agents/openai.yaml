@@ -1,0 +1,6 @@
+interface:
+  display_name: 英译中（信达雅）
+  short_description: 将英文技术文章与文档翻译为忠实、自然流畅的简体中文
+  default_prompt: 请遵循信达雅原则，将以下英文内容翻译为忠实且自然流畅的简体中文：
+policy:
+  allow_implicit_invocation: true

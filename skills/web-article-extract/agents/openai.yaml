@@ -1,0 +1,6 @@
+interface:
+  display_name: 网页文章抽取
+  short_description: 抓取网页文章正文，清理非正文内容与图片，还原公式并按标题分段输出 JSON
+  default_prompt: 请抽取这篇网页文章的正文并分段：
+policy:
+  allow_implicit_invocation: true

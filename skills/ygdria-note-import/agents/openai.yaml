@@ -1,0 +1,6 @@
+interface:
+  display_name: Ygdria 笔记归档
+  short_description: 校验分段包与译文、上传图表附件并通过 MCP 写入 Ygdria 笔记
+  default_prompt: 请校验并将这份分段包归档到 Ygdria：
+policy:
+  allow_implicit_invocation: true

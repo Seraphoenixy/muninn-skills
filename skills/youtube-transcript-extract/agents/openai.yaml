@@ -1,0 +1,6 @@
+interface:
+  display_name: YouTube 转写抽取
+  short_description: 抓取或读取 YouTube 字幕与章节，去重清洗并输出标准分段包 JSON
+  default_prompt: 使用 youtube-transcript-extract 从 YouTube 视频或本地字幕文件提取并清洗转写文稿，生成标准分段包 JSON：
+policy:
+  allow_implicit_invocation: true

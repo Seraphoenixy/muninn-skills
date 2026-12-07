@@ -1,0 +1,6 @@
+interface:
+  display_name: PDF 解析与提取
+  short_description: 解析本地 PDF 文本分段、提取位图/矢量图表并渲染页面供核对
+  default_prompt: 请解析这份 PDF 文档并提取正文与图表：
+policy:
+  allow_implicit_invocation: true
