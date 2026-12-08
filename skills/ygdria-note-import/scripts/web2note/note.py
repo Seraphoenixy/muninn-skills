@@ -23,7 +23,7 @@ def _tag_list(
     *,
     translated: bool = True,
 ) -> list[str]:
-    is_pdf = str(article.canonical_url or "").startswith("pdf://")
+    is_pdf = article.source_type == "pdf" or str(article.canonical_url or "").startswith("pdf://")
     kind_tag = "PDF文献" if is_pdf else "网页文章"
     base_tags = ["翻译", kind_tag] if translated else [kind_tag]
     result: list[str] = []
@@ -79,6 +79,40 @@ def _normalize_ygdria_syntax(text: str) -> str:
     return text
 
 
+def _merge_adjacent_tables(text: str) -> str:
+    """Merge consecutive Markdown tables that share an identical header and separator."""
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        out.append(lines[i])
+        # Check if we just appended a table data row followed by blank lines and an identical table header
+        if lines[i].lstrip().startswith("|") and i + 1 < len(lines):
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            if (
+                j > i + 1
+                and j + 2 < len(lines)
+                and lines[j].lstrip().startswith("|")
+                and re.match(r"^\|\s*---", lines[j + 1].lstrip())
+            ):
+                # Find the header of the current table in `out`
+                k = len(out) - 1
+                while k >= 0 and out[k].lstrip().startswith("|"):
+                    k -= 1
+                tbl_start = k + 1
+                if (
+                    tbl_start + 1 < len(out)
+                    and out[tbl_start].strip() == lines[j].strip()
+                    and re.match(r"^\|\s*---", out[tbl_start + 1].lstrip())
+                ):
+                    i = j + 2
+                    continue
+        i += 1
+    return "\n".join(out)
+
+
 def build_note(
     article: Article,
     translated_title: str,
@@ -90,7 +124,9 @@ def build_note(
     title = (translated_title or article.title).strip()
     if not title:
         raise WriteError("笔记标题为空")
-    body = normalize_markdown(_normalize_ygdria_syntax(strip_leading_h1(translated_body)))
+    body = normalize_markdown(
+        _merge_adjacent_tables(_normalize_ygdria_syntax(strip_leading_h1(translated_body)))
+    )
     if len(re.sub(r"\s+", "", body)) < 50:
         raise WriteError("译文正文过短，未生成笔记")
     content = normalize_markdown(f"{_source_block(article)}\n\n{body}")

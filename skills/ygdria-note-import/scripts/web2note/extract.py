@@ -72,6 +72,7 @@ class Article:
     code_blocks: list[CodeBlock]
     links: list[LinkRef]
     language: str = "en"
+    source_type: str = "web"
 
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")

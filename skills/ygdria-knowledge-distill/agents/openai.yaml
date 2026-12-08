@@ -1,0 +1,6 @@
+interface:
+  display_name: Ygdria 知识笔记提炼
+  short_description: 将长篇技术文章或播客转写提炼为单篇结构化知识笔记并归档到 Ygdria
+  default_prompt: 请将这篇文章或播客整理提炼为结构化知识笔记并归档到 Ygdria：
+policy:
+  allow_implicit_invocation: true

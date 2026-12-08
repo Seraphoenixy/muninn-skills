@@ -124,6 +124,7 @@ def load_bundle(path: Path) -> tuple[Article, list[Section]]:
         code_blocks=code_blocks(markdown),
         links=links(markdown),
         language=language,
+        source_type=source_type,
     )
     return article, sections
 

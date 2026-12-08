@@ -7,3 +7,4 @@
 | `youtube-transcript-extract` | 通过 `yt-dlp` 或本地字幕文件提取 YouTube 转写文稿与章节，去重滚动字幕并输出分段包 JSON | Python 3.10+、`yt-dlp` | 离线单测已验证 | 可用 |
 | `translate-en-to-zh` | 将英文技术文章、博客或文档翻译为忠实流畅的简体中文（信、达、雅，以信为先） | 无（由调用方模型执行） | — | 可用 |
 | `ygdria-note-import` | 消费分段包（及可选译文与图表目录），执行写库前校验、上传附件并通过 MCP 归档到 Ygdria | Python 3.10+、Node 18+、Ygdria 桌面 | 离线单测、MCP 协议与日历写入已验证 | 可用 |
+| `ygdria-knowledge-distill` | 将长篇技术文章或播客转写（已有 Ygdria 译文或本地文稿）提炼为单篇结构化知识笔记，保留原译文并以「知识笔记」标签写入 Ygdria 当天日历目录 | Python 3.10+、Node 18+、Ygdria 桌面 | 离线单测已验证 | 可用 |

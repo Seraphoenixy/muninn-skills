@@ -170,7 +170,7 @@ def run(args: argparse.Namespace) -> int:
         )
 
     translated_body = normalize_markdown("\n\n".join(translated_sections))
-    is_pdf = str(article.canonical_url or "").startswith("pdf://")
+    is_pdf = article.source_type == "pdf" or str(article.canonical_url or "").startswith("pdf://")
     report = check_translation(article.markdown, translated_body, is_pdf=is_pdf)
     for failure in report.failures:
         log(f"校验失败：{failure}")

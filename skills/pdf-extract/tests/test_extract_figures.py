@@ -117,6 +117,48 @@ class ExtractFiguresTests(unittest.TestCase):
             self.assertLessEqual(region[2], 301.0)
             self.assertGreaterEqual(region[3], 233.0)
 
+    def test_stacked_figures_on_same_page_do_not_merge(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as temp:
+            temp_dir = Path(temp)
+            img_path = temp_dir / "sample.png"
+            Image.new("RGB", (200, 80), color=(20, 40, 80)).save(img_path)
+
+            # 1) Stacked bitmap figures
+            bitmap_pdf = temp_dir / "stacked_bitmap.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page(width=612, height=792)
+            page.insert_image(pymupdf.Rect(185, 118, 438, 210), filename=str(img_path))
+            page.insert_text((220, 226), "Fig. 2. First stacked bitmap.", fontsize=9)
+            page.insert_image(pymupdf.Rect(173, 238, 450, 352), filename=str(img_path))
+            page.insert_text((227, 368), "Fig. 3. Second stacked bitmap.", fontsize=9)
+            doc.save(str(bitmap_pdf))
+            doc.close()
+
+            bm_manifest = survey_figures(bitmap_pdf)
+            bm2 = bm_manifest["figures"]["figure-2"]["region"]
+            bm3 = bm_manifest["figures"]["figure-3"]["region"]
+            self.assertLessEqual(bm2[3], 220.0)
+            self.assertGreaterEqual(bm3[1], 228.0)
+
+            # 2) Stacked vector figures separated by a caption within 30pt
+            vec_pdf = temp_dir / "stacked_vector.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page(width=612, height=792)
+            page.draw_rect(pymupdf.Rect(185, 120, 435, 200), color=(0, 0, 0), width=1.0)
+            page.insert_text((220, 214), "Fig. 2. First stacked vector.", fontsize=9)
+            page.draw_rect(pymupdf.Rect(175, 224, 445, 320), color=(0, 0, 0), width=1.0)
+            page.insert_text((225, 336), "Fig. 3. Second stacked vector.", fontsize=9)
+            doc.save(str(vec_pdf))
+            doc.close()
+
+            vec_manifest = survey_figures(vec_pdf)
+            vec2 = vec_manifest["figures"]["figure-2"]["region"]
+            vec3 = vec_manifest["figures"]["figure-3"]["region"]
+            self.assertLessEqual(vec2[3], 214.0)
+            self.assertGreaterEqual(vec3[1], 216.0)
+
 
 if __name__ == "__main__":
     unittest.main()

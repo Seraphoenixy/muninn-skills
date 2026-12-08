@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import unittest
 
 from _util import SKILL_DIR  # noqa: F401
@@ -65,6 +66,32 @@ class NoteTests(unittest.TestCase):
         self.assertIn("[^1]: 这是原生 GFM 脚注定义。", draft.content)
         self.assertNotIn("<sup>[1]</sup>", draft.content)
         self.assertNotIn("> 注 [1]：", draft.content)
+
+    def test_pdf_source_type_uses_pdf_tag_with_https_url(self) -> None:
+        article = dataclasses.replace(
+            make_article(),
+            url="https://example.com/spec.pdf",
+            canonical_url="https://example.com/spec.pdf",
+            source_type="pdf",
+        )
+        draft = build_note(article, "规范标题", "正文段落，长度足够用于生成笔记内容。" * 3)
+        self.assertEqual(draft.tags[:2], ["翻译", "PDF文献"])
+        self.assertTrue(draft.content.startswith("> 原文：<https://example.com/spec.pdf>"))
+
+    def test_merges_adjacent_tables_with_identical_header(self) -> None:
+        body = (
+            "## 章节\n\n"
+            "| 编号 | 内容 |\n"
+            "|---|---|\n"
+            "| 1 | 第一行内容，长度足够用于生成笔记内容。 |\n\n"
+            "| 编号 | 内容 |\n"
+            "|---|---|\n"
+            "| 2 | 第二行内容，长度足够用于生成笔记内容。 |\n"
+        )
+        draft = build_note(make_article(), "标题", body)
+        self.assertEqual(draft.content.count("| 编号 | 内容 |"), 1)
+        self.assertIn("| 1 | 第一行内容", draft.content)
+        self.assertIn("| 2 | 第二行内容", draft.content)
 
 
 if __name__ == "__main__":

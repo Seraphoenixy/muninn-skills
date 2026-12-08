@@ -128,18 +128,59 @@ def _page_mono_code_blocks(page: pymupdf.Page) -> list[pymupdf.Rect]:
     return rects
 
 
+def _same_column_band(a: pymupdf.Rect, b: pymupdf.Rect, page_mid: float) -> bool:
+    a_left = a.x1 <= page_mid + 12
+    a_right = a.x0 >= page_mid - 12
+    b_left = b.x1 <= page_mid + 12
+    b_right = b.x0 >= page_mid - 12
+    return not ((a_left and b_right) or (a_right and b_left))
+
+
+def _crosses_caption_barrier(
+    a: pymupdf.Rect,
+    b: pymupdf.Rect,
+    caption_rects: list[pymupdf.Rect],
+    page_mid: float,
+) -> bool:
+    if not caption_rects:
+        return False
+    upper_y1 = min(a.y1, b.y1)
+    lower_y0 = max(a.y0, b.y0)
+    if lower_y0 <= upper_y1:
+        return False
+    for cap_r in caption_rects:
+        if cap_r.y0 >= upper_y1 - 2 and cap_r.y1 <= lower_y0 + 2:
+            if _same_column_band(a, cap_r, page_mid) and _same_column_band(b, cap_r, page_mid):
+                return True
+    return False
+
+
+def _upper_caption_floor(cap_rect: pymupdf.Rect, captions: list[dict], page_mid: float) -> float:
+    floor_y = 0.0
+    for other in captions:
+        other_rect = pymupdf.Rect(other["bbox"])
+        if other_rect == cap_rect:
+            continue
+        if other_rect.y1 <= cap_rect.y0 + 2 and _same_column_band(cap_rect, other_rect, page_mid):
+            floor_y = max(floor_y, float(other_rect.y1))
+    return floor_y
+
+
 def _can_merge_cluster(
     a: pymupdf.Rect,
     a_mono: bool,
     b: pymupdf.Rect,
     b_mono: bool,
     page_mid: float,
+    caption_rects: list[pymupdf.Rect] | None = None,
 ) -> bool:
     a_left = a.x1 <= page_mid + 4
     a_right = a.x0 >= page_mid - 4
     b_left = b.x1 <= page_mid + 4
     b_right = b.x0 >= page_mid - 4
     if (a_left and b_right) or (a_right and b_left):
+        return False
+    if caption_rects and _crosses_caption_barrier(a, b, caption_rects, page_mid):
         return False
     y_overlap = min(a.y1, b.y1) - max(a.y0, b.y0) > -16
     x_pad = 55 if (y_overlap and (a_mono or b_mono)) else (10 if y_overlap else 16)
@@ -163,6 +204,7 @@ def _page_drawing_clusters(
     page: pymupdf.Page,
     image_rects: list[pymupdf.Rect],
     text_boxes: list[tuple[pymupdf.Rect, str]],
+    caption_rects: list[pymupdf.Rect] | None = None,
 ) -> list[pymupdf.Rect]:
     items: list[tuple[pymupdf.Rect, bool]] = [(r, True) for r in _page_mono_code_blocks(page)]
     page_area = page.rect.width * page.rect.height
@@ -195,7 +237,7 @@ def _page_drawing_clusters(
     for r, r_mono in sorted(items, key=lambda item: (item[0].y0, item[0].x0)):
         merged = False
         for i, (c, c_mono) in enumerate(clusters):
-            if _can_merge_cluster(c, c_mono, r, r_mono, page_mid):
+            if _can_merge_cluster(c, c_mono, r, r_mono, page_mid, caption_rects):
                 clusters[i] = (c | r, c_mono or r_mono)
                 merged = True
                 break
@@ -210,7 +252,7 @@ def _page_drawing_clusters(
         for c, c_mono in clusters:
             merged = False
             for i, (existing, ex_mono) in enumerate(out):
-                if _can_merge_cluster(existing, ex_mono, c, c_mono, page_mid):
+                if _can_merge_cluster(existing, ex_mono, c, c_mono, page_mid, caption_rects):
                     out[i] = (existing | c, ex_mono or c_mono)
                     merged = True
                     changed = True
@@ -240,7 +282,9 @@ def survey_figures(
                 continue
             img_blocks = _page_image_blocks(page)
             img_rects = [pymupdf.Rect(ib["bbox"]) for ib in img_blocks]
-            draw_clusters = _page_drawing_clusters(page, img_rects, text_boxes)
+            caption_rects = [pymupdf.Rect(c["bbox"]) for c in captions]
+            draw_clusters = _page_drawing_clusters(page, img_rects, text_boxes, caption_rects)
+            page_mid = page.rect.width * 0.5
 
             for cap in captions:
                 if cap["kind"] != "figure":
@@ -250,14 +294,20 @@ def survey_figures(
                 if key in entries:
                     continue
 
-                # Prefer bitmap or vector cluster immediately above caption (or below if top-captioned)
+                # Prefer bitmap or vector cluster immediately above caption (bounded by any earlier caption in the same column)
                 best_rect: pymupdf.Rect | None = None
                 fig_class = "fallback"
                 xrefs: list[int] = []
+                min_y = _upper_caption_floor(cap_rect, captions, page_mid)
+                cap_left = cap_rect.x1 <= page_mid + 12
+                cap_right = cap_rect.x0 >= page_mid - 12
 
                 matching_imgs = [
                     ib for ib in img_blocks
-                    if ib["bbox"][3] <= cap_rect.y0 + 10 and ib["bbox"][1] >= max(0.0, cap_rect.y0 - 450)
+                    if ib["bbox"][3] <= cap_rect.y0 + 10
+                    and ib["bbox"][1] >= max(min_y - 2.0, cap_rect.y0 - 450)
+                    and not (cap_left and (ib["bbox"][0] + ib["bbox"][2]) * 0.5 > page_mid + 12)
+                    and not (cap_right and (ib["bbox"][0] + ib["bbox"][2]) * 0.5 < page_mid - 12)
                 ]
                 if matching_imgs:
                     union = pymupdf.Rect(matching_imgs[0]["bbox"])
@@ -267,13 +317,10 @@ def survey_figures(
                     fig_class = "bitmap"
                     xrefs = [int(ib["xref"]) for ib in matching_imgs if ib.get("xref")]
                 else:
-                    page_mid = page.rect.width * 0.5
-                    cap_left = cap_rect.x1 <= page_mid + 12
-                    cap_right = cap_rect.x0 >= page_mid - 12
                     above_clusters = [
                         c for c in draw_clusters
                         if c.y1 <= cap_rect.y0 + 12
-                        and c.y0 >= max(0.0, cap_rect.y0 - 480)
+                        and c.y0 >= max(min_y - 2.0, cap_rect.y0 - 480)
                         and not (c.x1 < cap_rect.x0 - 10 or c.x0 > cap_rect.x1 + 10)
                         and not (cap_left and (c.x0 + c.x1) * 0.5 > page_mid + 12)
                         and not (cap_right and (c.x0 + c.x1) * 0.5 < page_mid - 12)
