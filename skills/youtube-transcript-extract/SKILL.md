@@ -1,6 +1,6 @@
 ---
 name: youtube-transcript-extract
-description: 通过 yt-dlp 或本地字幕文件（VTT/SRT/JSON3）提取 YouTube 视频转写文稿与章节信息，去重滚动字幕、合并段落并按章节分段输出标准 JSON（bundle_version: 1），供 translate-en-to-zh 与 ygdria-note-import 下游消费。
+description: "通过 yt-dlp 或本地字幕文件（VTT/SRT/JSON3）提取 YouTube 视频转写文稿与章节信息，去重滚动字幕、合并段落并按章节分段输出标准 JSON（bundle_version: 1），供 translate-en-to-zh 与 ygdria-note-import 下游消费。"
 ---
 
 # YouTube 转写文稿抽取与分段

@@ -19,6 +19,8 @@ description: 将 web-article-extract 或 pdf-extract 生成的分段包（及可
 
 ### 1. 出稿校验（`--dry-run`）
 
+含链接的稿件在写库前按[链接复核规则](references/note-format.md#链接复核)检查显示文字、目标地址及已获授权的更正。
+
 ```powershell
 # 英文（带译文 JSON）
 python scripts/cli.py --bundle "$env:TEMP\sections.json" --translations "$env:TEMP\translations.json" --dry-run --output "$env:TEMP\draft.md"

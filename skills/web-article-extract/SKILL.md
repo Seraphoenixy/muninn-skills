@@ -1,6 +1,6 @@
 ---
 name: web-article-extract
-description: 抓取静态或服务端渲染的英文/中文网页文章，清理导航、相关阅读、页面元信息与非正文图片，并把 KaTeX/MathJax 公式转换为 LaTeX，识别语言后按标题分段输出标准 JSON（bundle_version: 1）。不绑定翻译与写库，由 translate-en-to-zh 与 ygdria-note-import 等下游技能独立消费。
+description: "抓取静态或服务端渲染的英文/中文网页文章，清理导航、相关阅读、页面元信息与非正文图片，并把 KaTeX/MathJax 公式转换为 LaTeX，识别语言后按标题分段输出标准 JSON（bundle_version: 1）。不绑定翻译与写库，由 translate-en-to-zh 与 ygdria-note-import 等下游技能独立消费。"
 ---
 
 # 网页文章抽取与分段
