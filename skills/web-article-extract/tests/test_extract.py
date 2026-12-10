@@ -35,6 +35,36 @@ class ExtractTests(unittest.TestCase):
         self.assertIn("https://example.com/docs", urls)
         self.assertIn("https://example.com/more", urls)
 
+    def test_confluence_panels_preserve_type_and_body(self) -> None:
+        html = self._body("""
+        <div class="panel" data-macro-name="panel">
+          <div class="panelContent"><p>Read the <a href="/guide">guide</a>.&#x20;</p></div>
+        </div>
+        <ul><li>Choose the project scope.</li></ul>
+        <div class="confluence-information-macro confluence-information-macro-note"
+             data-macro-name="note">
+          <div class="confluence-information-macro-body"><p>Document the decision.</p></div>
+        </div>
+        <div class="confluence-information-macro confluence-information-macro-warning">
+          <div class="confluence-information-macro-body">
+            <p>Check the configuration.</p><p>Keep the previous version.</p>
+          </div>
+        </div>
+        <div class="panel"><p>Ordinary layout content.</p></div>
+        <blockquote><p>Quoted prose.</p></blockquote>
+        """)
+        article = extract_article(html, "https://example.com/test")
+        self.assertIn("> **Info**\n>\n> Read the [guide](https://example.com/guide).", article.markdown)
+        self.assertIn("\n\n- Choose the project scope.\n\n> **Note**\n>\n> Document the decision.", article.markdown)
+        self.assertIn(
+            "> **Warning**\n>\n> Check the configuration.\n>\n> Keep the previous version.",
+            article.markdown,
+        )
+        self.assertIn("\n\nOrdinary layout content.\n\n> Quoted prose.", article.markdown)
+        self.assertEqual([(link.text, link.url) for link in article.links], [
+            ("guide", "https://example.com/guide")
+        ])
+
     def test_json_ld_and_article_header(self) -> None:
         html = """
         <html><head>

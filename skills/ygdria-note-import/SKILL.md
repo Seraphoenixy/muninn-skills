@@ -19,7 +19,7 @@ description: 将 web-article-extract 或 pdf-extract 生成的分段包（及可
 
 ### 1. 出稿校验（`--dry-run`）
 
-含链接的稿件在写库前按[链接复核规则](references/note-format.md#链接复核)检查显示文字、目标地址及已获授权的更正。
+含加粗内容的稿件按[加粗复核规则](references/note-format.md#加粗复核)核对草稿和写入结果。含提示框的稿件按[提示框复核](references/note-format.md#提示框复核)检查块结构。含链接的稿件在写库前按[链接复核规则](references/note-format.md#链接复核)检查显示文字、目标地址及已获授权的更正。
 
 ```powershell
 # 英文（带译文 JSON）

@@ -88,6 +88,13 @@ MAIN_SELECTORS = [
     ".post-body",
     "#content",
 ]
+CONFLUENCE_PANEL_LABELS = {
+    "panel": "Info",
+    "info": "Info",
+    "note": "Note",
+    "tip": "Tip",
+    "warning": "Warning",
+}
 
 
 @dataclass(frozen=True)
@@ -498,6 +505,36 @@ def _normalize_latex_delimiters(markdown: str) -> str:
     return "\n".join(lines)
 
 
+def _preserve_confluence_panels(root, soup: BeautifulSoup) -> None:
+    for panel in root.select(".confluence-information-macro, .panel[data-macro-name='panel']"):
+        kind = panel.get("data-macro-name")
+        if not kind:
+            classes = panel.get("class", [])
+            kind = next(
+                (name for name in CONFLUENCE_PANEL_LABELS
+                 if f"confluence-information-macro-{name}" in classes),
+                None,
+            )
+        label = CONFLUENCE_PANEL_LABELS.get(kind)
+        body = panel.find(class_=["panelContent", "confluence-information-macro-body"], recursive=False)
+        if label is None or body is None:
+            continue
+
+        quote = soup.new_tag("blockquote")
+        label_paragraph = soup.new_tag("p")
+        bold_label = soup.new_tag("strong")
+        bold_label.string = label
+        label_paragraph.append(bold_label)
+        quote.append(label_paragraph)
+
+        header = panel.find(class_="panelHeader", recursive=False)
+        if header is not None:
+            quote.append(header.extract())
+        for child in list(body.contents):
+            quote.append(child)
+        panel.replace_with(quote)
+
+
 def extract_article(html: str, url: str, final_url: str | None = None) -> Article:
     soup = BeautifulSoup(html, "lxml")
     base_url = final_url or url
@@ -555,6 +592,7 @@ def extract_article(html: str, url: str, final_url: str | None = None) -> Articl
     _strip_email_protection(main)
     _strip_heading_links(main)
     _absolutize(main, base_url)
+    _preserve_confluence_panels(main, soup)
 
     converted = markdownify.markdownify(
         str(main),

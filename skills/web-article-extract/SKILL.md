@@ -28,5 +28,5 @@ python scripts/cli.py "<文章 URL>" --output "$env:TEMP\web-sections.json"
 处理分段包前按 [references/cleaning-rules.md](references/cleaning-rules.md) 复核：
 
 1. 逐条核对 `cleanup_hints`，按丢弃清单处理后清空。
-2. 正文、图注、脚注、来源与引用链接保留。
+2. 保留正文、图注、脚注、来源与引用链接。页面含提示框时，按[正文提示框](references/cleaning-rules.md#正文提示框)核对抽取结果。
 3. 删除时同时修改分段包与译文对应段，保持段数、索引与链接一致；无法判断时保留。
